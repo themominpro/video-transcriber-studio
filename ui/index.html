@@ -1,0 +1,1188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Transcriber Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23d97757'/%3E%3Cpath d='M32 16a7 7 0 0 0-7 7v12a7 7 0 0 0 14 0V23a7 7 0 0 0-7-7Z' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M45 31v4a13 13 0 0 1-26 0v-4M32 48v6' fill='none' stroke='%23ffffff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --bg-canvas: #faf9f5;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f4f2eb;
+      --bg-hover: #eeeae0;
+      --bg-header: rgba(250, 249, 245, 0.88);
+      --bg-code: #f6f4ed;
+      --text-primary: #141413;
+      --text-secondary: #5c5a54;
+      --text-muted: #8a877f;
+      --border-subtle: rgba(20, 20, 19, 0.08);
+      --border-strong: rgba(20, 20, 19, 0.14);
+      --accent: #d97757;
+      --accent-hover: #c56241;
+      --accent-soft: rgba(217, 119, 87, 0.10);
+      --accent-border: rgba(217, 119, 87, 0.28);
+      --good-bg: rgba(25, 135, 84, 0.10);
+      --good-fg: #18794e;
+      --err-bg: rgba(220, 38, 38, 0.10);
+      --err-fg: #b91c1c;
+      --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.03), 0 8px 24px rgba(20, 20, 19, 0.035);
+      --shadow-sm: 0 1px 2px rgba(20, 20, 19, 0.05);
+      --shadow-focus: 0 0 0 3px rgba(217, 119, 87, 0.18);
+      --font-serif: "Newsreader", Georgia, "Times New Roman", serif;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #171614;
+      --bg-surface: #201f1c;
+      --bg-subtle: #282623;
+      --bg-hover: #302e2a;
+      --bg-header: rgba(23, 22, 20, 0.88);
+      --bg-code: #1a1917;
+      --text-primary: #f3f0e8;
+      --text-secondary: #a8a49b;
+      --text-muted: #78746c;
+      --border-subtle: rgba(255, 255, 255, 0.075);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --accent: #e08363;
+      --accent-hover: #ea9477;
+      --accent-soft: rgba(224, 131, 99, 0.14);
+      --accent-border: rgba(224, 131, 99, 0.34);
+      --good-bg: rgba(74, 222, 128, 0.12);
+      --good-fg: #6ee7a0;
+      --err-bg: rgba(248, 113, 113, 0.14);
+      --err-fg: #fca5a5;
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px rgba(0, 0, 0, 0.22);
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-focus: 0 0 0 3px rgba(224, 131, 99, 0.24);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; }
+    body { margin: 0; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); font-size: 14px; line-height: 1.55; }
+    button, input, select, textarea { font-family: inherit; }
+    button { cursor: pointer; }
+    svg.ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    svg.ic-sm { width: 14px; height: 14px; }
+    svg.ic-lg { width: 22px; height: 22px; }
+
+    /* TOPBAR */
+    .topbar { position: sticky; top: 0; z-index: 40; height: 58px; background: var(--bg-header); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--border-subtle); }
+    .topbar-inner { max-width: 1060px; height: 100%; margin: 0 auto; padding: 0 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; }
+    .brand-mark { width: 32px; height: 32px; border-radius: 10px; background: var(--accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(217, 119, 87, 0.28); }
+    .brand-title { font-weight: 600; font-size: 14.5px; letter-spacing: -0.015em; }
+    .brand-tag { font-size: 11.5px; font-weight: 500; color: var(--text-secondary); background: var(--bg-subtle); border: 1px solid var(--border-subtle); padding: 2px 8px; border-radius: 999px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .hw-pill { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; background: var(--bg-subtle); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+    .hw-pill.gpu { background: var(--good-bg); color: var(--good-fg); border-color: transparent; }
+    .icon-btn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center; transition: all 0.15s var(--ease); }
+    .icon-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+    /* LAYOUT */
+    .container { max-width: 1060px; margin: 0 auto; padding: 28px 24px 72px; display: flex; flex-direction: column; gap: 22px; }
+    .hero { display: flex; flex-direction: column; gap: 6px; }
+    .hero h1 { font-family: var(--font-serif); font-weight: 500; font-size: clamp(1.85rem, 3vw, 2.3rem); line-height: 1.15; letter-spacing: -0.025em; margin: 0; }
+    .hero p { margin: 0; color: var(--text-secondary); font-size: 14.5px; max-width: 60ch; }
+
+    .grid-2 { display: grid; grid-template-columns: 1.32fr 1fr; gap: 20px; align-items: stretch; }
+    @media (max-width: 880px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* CARDS */
+    .card { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); display: flex; flex-direction: column; overflow: visible; }
+    .card-head { padding: 15px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .card-title-wrap { display: flex; align-items: center; gap: 10px; }
+    .step-badge { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent-border); padding: 2px 7px; border-radius: 6px; }
+    .card-title { margin: 0; font-family: var(--font-serif); font-size: 18px; font-weight: 500; letter-spacing: -0.01em; }
+    .card-meta { font-size: 12px; font-weight: 500; color: var(--text-muted); }
+    .card-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 15px; flex: 1; }
+
+    /* BUTTONS */
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-surface); color: var(--text-primary); font-size: 13.5px; font-weight: 500; box-shadow: var(--shadow-sm); transition: all 0.16s var(--ease); }
+    .btn:hover:not(:disabled) { background: var(--bg-hover); transform: translateY(-0.5px); }
+    .btn:active:not(:disabled) { transform: translateY(0); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; box-shadow: 0 2px 8px rgba(217, 119, 87, 0.25); }
+    .btn.primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn.primary:disabled { background: var(--bg-subtle); border-color: var(--border-subtle); color: var(--text-muted); opacity: 1; box-shadow: none; }
+    .btn.subtle { background: var(--bg-subtle); border-color: transparent; box-shadow: none; }
+    .btn.subtle:hover:not(:disabled) { background: var(--bg-hover); }
+    .btn.danger { background: var(--err-bg); border-color: transparent; color: var(--err-fg); box-shadow: none; }
+    .btn.sm { padding: 6px 11px; font-size: 12.5px; border-radius: 8px; }
+    .btn.full { width: 100%; padding: 11px 16px; font-size: 14px; font-weight: 600; border-radius: 11px; }
+
+    /* INPUTS & CUSTOM SELECT */
+    .path-bar { display: flex; gap: 8px; }
+    .input, .textarea {
+      width: 100%; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-canvas);
+      color: var(--text-primary); font-size: 13.5px; padding: 9px 12px; transition: all 0.15s var(--ease);
+    }
+    .input:focus, .textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--shadow-focus); background: var(--bg-surface); }
+    .textarea { resize: vertical; min-height: 68px; font-family: var(--font-mono); font-size: 12px; }
+
+    .select-wrap { position: relative; width: 100%; }
+    .select {
+      width: 100%; appearance: none; -webkit-appearance: none; -moz-appearance: none;
+      border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-canvas);
+      color: var(--text-primary); font-size: 13.5px; font-weight: 500;
+      padding: 9px 38px 9px 12px; cursor: pointer; transition: all 0.15s var(--ease);
+    }
+    .select:hover { border-color: var(--accent-border); background: var(--bg-surface); }
+    .select:focus { outline: none; border-color: var(--accent); box-shadow: var(--shadow-focus); background: var(--bg-surface); }
+    .select-chevron { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; display: inline-flex; }
+
+    /* CUSTOM POPOVER DROPDOWN (Zero Ugly Native OS Menu!) */
+    .cselect { position: relative; width: 100%; }
+    .cselect-trigger {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-canvas);
+      color: var(--text-primary); font-size: 13.5px; font-weight: 500; padding: 9px 12px; text-align: left;
+      transition: all 0.15s var(--ease);
+    }
+    .cselect-trigger:hover { border-color: var(--accent-border); background: var(--bg-surface); }
+    .cselect.open .cselect-trigger { border-color: var(--accent); box-shadow: var(--shadow-focus); background: var(--bg-surface); }
+    .cselect-val { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .cselect-tag { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); background: var(--bg-subtle); padding: 1px 6px; border-radius: 5px; }
+    .cselect-chev { color: var(--text-muted); transition: transform 0.18s var(--ease); display: inline-flex; }
+    .cselect.open .cselect-chev { transform: rotate(180deg); color: var(--accent); }
+    .cselect-menu {
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60;
+      background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 12px;
+      box-shadow: 0 12px 32px rgba(20, 20, 19, 0.12), 0 2px 6px rgba(20, 20, 19, 0.05);
+      padding: 5px; display: none; flex-direction: column; gap: 2px;
+    }
+    .cselect.open .cselect-menu { display: flex; }
+    .cselect-opt {
+      width: 100%; border: none; background: transparent; border-radius: 9px; padding: 10px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left;
+      color: var(--text-primary); transition: background 0.12s var(--ease);
+    }
+    .cselect-opt:hover { background: var(--bg-subtle); }
+    .cselect-opt.active { background: var(--accent-soft); }
+    .cselect-opt-text { min-width: 0; }
+    .cselect-opt-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .cselect-opt-head strong { font-size: 13.3px; font-weight: 600; color: var(--text-primary); }
+    .cselect-opt-head .pill { display: inline-flex; align-items: center; padding: 1px 7px; font-size: 10.5px; font-weight: 500; line-height: 1.4; }
+    .cselect-opt-sub { display: block; font-size: 11.8px; color: var(--text-secondary); margin-top: 3px; }
+    .cselect-check { color: var(--accent); opacity: 0; flex-shrink: 0; }
+    .cselect-opt.active .cselect-check { opacity: 1; }
+
+    /* SEGMENTED CONTROL (Zero Ugly Dropdown!) */
+    .seg-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 4px; border-radius: 11px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
+    .seg-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7.5px 8px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: var(--text-secondary); font-size: 12.5px; font-weight: 500; transition: all 0.15s var(--ease); }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active { background: var(--bg-surface); color: var(--text-primary); border-color: var(--accent-border); box-shadow: 0 1px 4px rgba(217, 119, 87, 0.12); font-weight: 600; }
+    .seg-btn.active svg { color: var(--accent); }
+
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field-label { font-size: 12.5px; font-weight: 600; color: var(--text-primary); display: flex; align-items: center; justify-content: space-between; }
+    .field-hint { font-size: 11.8px; color: var(--text-muted); font-weight: 400; }
+
+    /* TOGGLE ROWS */
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 13px; border-radius: var(--radius-md); background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
+    .toggle-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .toggle-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .toggle-text strong { display: block; font-size: 13.2px; font-weight: 600; }
+    .toggle-text span { display: block; font-size: 12px; color: var(--text-secondary); margin-top: 1px; }
+    .switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; background: var(--border-strong); border-radius: 999px; transition: 0.18s; cursor: pointer; }
+    .slider::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.18s; box-shadow: 0 1px 3px rgba(0,0,0,0.18); }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    /* QUEUE & EMPTY STATE */
+    .queue-wrap { flex: 1; display: flex; flex-direction: column; }
+    .queue-empty { flex: 1; min-height: 195px; padding: 28px 20px; text-align: center; border: 1.5px dashed var(--border-strong); border-radius: var(--radius-md); color: var(--text-secondary); background: var(--bg-subtle); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+    .empty-badge { width: 46px; height: 46px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; box-shadow: var(--shadow-sm); margin-bottom: 4px; }
+    .queue-empty strong { color: var(--text-primary); font-size: 14px; }
+    .queue-empty p { margin: 0; font-size: 12.8px; max-width: 38ch; }
+    .queue-list { display: flex; flex-direction: column; gap: 8px; }
+    .queue-item { padding: 11px 13px; border-radius: var(--radius-md); background: var(--bg-subtle); border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .queue-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .queue-ic { width: 34px; height: 34px; border-radius: 9px; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .queue-info { min-width: 0; }
+    .queue-name { font-weight: 600; font-size: 13.3px; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .queue-path { font-family: var(--font-mono); font-size: 11.3px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; margin-top: 2px; }
+
+    .pill { font-family: var(--font-mono); font-size: 11px; padding: 2px 7px; border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--border-subtle); color: var(--text-secondary); }
+    .pill.good { background: var(--good-bg); color: var(--good-fg); border-color: transparent; }
+    .pill.accent { background: var(--accent-soft); color: var(--accent-hover); border-color: transparent; }
+    .pill.err { background: var(--err-bg); color: var(--err-fg); border-color: transparent; }
+
+    /* ADVANCED DETAILS */
+    details.advanced { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--bg-subtle); overflow: hidden; }
+    details.advanced summary { cursor: pointer; padding: 10px 13px; font-size: 13px; font-weight: 600; list-style: none; display: flex; align-items: center; justify-content: space-between; color: var(--text-secondary); user-select: none; }
+    details.advanced summary::-webkit-details-marker { display: none; }
+    details.advanced summary:hover { color: var(--text-primary); }
+    .adv-title { display: inline-flex; align-items: center; gap: 8px; }
+    .adv-chev { transition: transform 0.2s var(--ease); }
+    details.advanced[open] .adv-chev { transform: rotate(180deg); }
+    .adv-inner { padding: 4px 13px 14px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--border-subtle); padding-top: 12px; }
+
+    .cta-footer { margin-top: auto; padding-top: 4px; display: flex; flex-direction: column; gap: 8px; }
+
+    /* PROGRESS */
+    .progress-box { display: flex; flex-direction: column; gap: 12px; }
+    .progress-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+    .progress-status { font-weight: 600; font-size: 14px; }
+    .progress-stats { font-family: var(--font-mono); font-size: 12.2px; color: var(--text-secondary); }
+    .bar-track { height: 9px; width: 100%; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; border: 1px solid var(--border-subtle); }
+    .bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width 0.35s var(--ease); }
+    .file-feed { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+    .file-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-radius: 9px; background: var(--bg-subtle); font-size: 12.8px; }
+    .file-row .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* RESULTS */
+    .tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { display: inline-flex; align-items: center; gap: 7px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-secondary); font-size: 13px; font-weight: 500; transition: all 0.15s var(--ease); }
+    .tab-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+    .tab-btn.active { background: var(--text-primary); color: var(--bg-canvas); border-color: var(--text-primary); }
+    .tab-panel { display: none; flex-direction: column; gap: 12px; }
+    .tab-panel.active { display: flex; }
+
+    .preview-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .preview-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mini-seg { display: inline-flex; padding: 3px; border-radius: 9px; background: var(--bg-subtle); border: 1px solid var(--border-subtle); gap: 2px; }
+    .mini-seg-btn { border: none; background: transparent; color: var(--text-secondary); font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 7px; transition: all 0.14s var(--ease); }
+    .mini-seg-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-sm); font-weight: 600; }
+    .t-viewer { max-height: 430px; overflow-y: auto; padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-code); border: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 4px; }
+    .t-heading { font-family: var(--font-serif); font-size: 15.5px; font-weight: 600; color: var(--text-primary); padding: 10px 4px 4px; border-bottom: 1px solid var(--border-subtle); margin-top: 6px; }
+    .t-heading:first-child { margin-top: 0; padding-top: 2px; }
+    .t-line { display: flex; align-items: flex-start; gap: 10px; padding: 4px 6px; border-radius: 7px; font-size: 13px; line-height: 1.55; transition: background 0.12s; }
+    .t-line:hover { background: var(--bg-hover); }
+    .t-ts { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); flex-shrink: 0; padding-top: 2px; min-width: 52px; }
+    .t-txt { flex: 1; color: var(--text-primary); word-break: break-word; }
+    .t-txt mark { background: var(--accent-soft); color: var(--accent-hover); padding: 0 3px; border-radius: 4px; font-weight: 600; }
+    .t-grab { opacity: 0; border: 1px solid var(--border-subtle); background: var(--bg-surface); color: var(--text-secondary); border-radius: 6px; padding: 2px 6px; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; transition: all 0.12s; }
+    .t-line:hover .t-grab { opacity: 1; }
+    .t-grab:hover { color: var(--accent); border-color: var(--accent-border); }
+    .t-para { padding: 6px 4px; font-size: 13.8px; line-height: 1.72; color: var(--text-primary); }
+    .adv-check { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.6px; font-weight: 500; color: var(--text-primary); padding: 4px 2px; }
+    .adv-check span { color: var(--text-secondary); font-weight: 400; font-size: 11.8px; display: block; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: left; }
+    th { background: var(--bg-subtle); color: var(--text-secondary); font-weight: 600; font-size: 12px; padding: 9px 12px; border-bottom: 1px solid var(--border-subtle); }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    .frames-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+    .frame-card { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; background: var(--bg-subtle); cursor: pointer; transition: all 0.15s var(--ease); }
+    .frame-card:hover { transform: translateY(-2px); border-color: var(--accent-border); box-shadow: var(--shadow-sm); }
+    .frame-card img { width: 100%; height: 135px; object-fit: cover; display: block; background: #000; }
+    .frame-cap { padding: 8px 10px; font-size: 11.8px; color: var(--text-secondary); }
+    .frame-cap strong { display: block; color: var(--text-primary); font-family: var(--font-mono); font-size: 11px; margin-bottom: 2px; }
+
+    .toast { position: fixed; bottom: 24px; right: 24px; padding: 10px 16px; border-radius: 10px; background: var(--text-primary); color: var(--bg-canvas); font-size: 13px; font-weight: 500; box-shadow: 0 8px 24px rgba(0,0,0,0.2); opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.2s var(--ease); z-index: 90; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 100; }
+    .modal.open { display: flex; }
+    .modal img { max-width: 94vw; max-height: 88vh; border-radius: 12px; box-shadow: 0 20px 50px rgba(0,0,0,0.5); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+        </span>
+        <span class="brand-title">Video Transcriber Studio</span>
+        <span class="brand-tag">Offline</span>
+      </div>
+      <div class="topbar-right">
+        <span class="hw-pill" id="hwPill">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span id="hwText">Checking GPU...</span>
+        </span>
+        <button type="button" class="icon-btn" id="themeToggle" aria-label="Toggle dark mode">
+          <svg id="sunIcon" class="ic" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="moonIcon" class="ic" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Transcribe Videos &amp; Courses</h1>
+      <p>Pick any video, call, or course folder to get clean transcripts and prompt screenshots — 100% offline on your GPU.</p>
+    </section>
+
+    <div class="grid-2">
+      <!-- LEFT: STEP 01 SOURCE FILES -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <span class="step-badge">01</span>
+            <h2 class="card-title">Source Files</h2>
+          </div>
+          <span class="card-meta" id="queueSummary">0 files</span>
+        </div>
+        <div class="card-body">
+          <div class="btn-row">
+            <button type="button" class="btn primary" id="pickFolderBtn">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M12 10v6M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>
+              Add Folder
+            </button>
+            <button type="button" class="btn" id="pickFilesBtn">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m10 11 5 3-5 3v-6Z"/></svg>
+              Add Files
+            </button>
+            <button type="button" class="btn subtle" id="clearQueueBtn" style="display:none">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              Clear
+            </button>
+          </div>
+
+          <div class="path-bar">
+            <input type="text" id="manualPathInput" class="input" placeholder="Paste any folder or video path and press Enter..." />
+            <button type="button" class="btn" id="addPathBtn">Add</button>
+          </div>
+
+          <div class="queue-wrap" id="queueContainer">
+            <div class="queue-empty">
+              <span class="empty-badge" aria-hidden="true">
+                <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="m10 10.5 5 2.5-5 2.5v-5Z"/></svg>
+              </span>
+              <strong>No files added yet</strong>
+              <p>Add a single video, multiple folders, or a master course folder with subfolders inside.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: STEP 02 SETTINGS & RUN -->
+      <section class="card">
+        <div class="card-head">
+          <div class="card-title-wrap">
+            <span class="step-badge">02</span>
+            <h2 class="card-title">Settings</h2>
+          </div>
+          <span class="card-meta">Ready to run</span>
+        </div>
+        <div class="card-body">
+          <div class="field">
+            <span class="field-label">Model <span class="field-hint">Accuracy &amp; language</span></span>
+            <input type="hidden" id="modelSelect" value="small.en" />
+            <div class="cselect" id="modelDropdown">
+              <button type="button" class="cselect-trigger" id="modelTrigger" aria-expanded="false">
+                <span class="cselect-val">
+                  <span id="modelLabel">Fast English</span>
+                  <span class="cselect-tag" id="modelTag">small.en</span>
+                </span>
+                <span class="cselect-chev" aria-hidden="true">
+                  <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+                </span>
+              </button>
+              <div class="cselect-menu" id="modelMenu" role="listbox">
+                <button type="button" class="cselect-opt active" data-val="small.en" data-label="Fast English" data-tag="small.en">
+                  <span class="cselect-opt-text">
+                    <span class="cselect-opt-head"><strong>Fast English</strong><span class="pill" data-model-badge="small.en">485 MB</span></span>
+                    <span class="cselect-opt-sub">Recommended · Fastest speed on RTX GPU</span>
+                  </span>
+                  <svg class="ic ic-sm cselect-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button type="button" class="cselect-opt" data-val="medium.en" data-label="High Accuracy English" data-tag="medium.en">
+                  <span class="cselect-opt-text">
+                    <span class="cselect-opt-head"><strong>High Accuracy English</strong><span class="pill" data-model-badge="medium.en">1.5 GB</span></span>
+                    <span class="cselect-opt-sub">Best for heavy accents or technical terms</span>
+                  </span>
+                  <svg class="ic ic-sm cselect-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+                <button type="button" class="cselect-opt" data-val="large-v3-turbo" data-label="Multilingual" data-tag="large-v3-turbo">
+                  <span class="cselect-opt-text">
+                    <span class="cselect-opt-head"><strong>Multilingual</strong><span class="pill" data-model-badge="large-v3-turbo">1.6 GB</span></span>
+                    <span class="cselect-opt-sub">Urdu, Hindi, Arabic, and 99+ languages</span>
+                  </span>
+                  <svg class="ic ic-sm cselect-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label">Speed Engine <span class="field-hint" id="deviceHint">Uses RTX GPU automatically</span></span>
+            <input type="hidden" id="deviceSelect" value="auto" />
+            <div class="seg-group" id="deviceSeg">
+              <button type="button" class="seg-btn active" data-val="auto">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Auto GPU
+              </button>
+              <button type="button" class="seg-btn" data-val="cuda">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+                GPU Only
+              </button>
+              <button type="button" class="seg-btn" data-val="cpu">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><rect width="18" height="12" x="3" y="4" rx="2"/><line x1="2" x2="22" y1="20" y2="20"/></svg>
+                CPU
+              </button>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <span class="toggle-icon" aria-hidden="true">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+              </span>
+              <div class="toggle-text">
+                <strong>Prompt Screenshots</strong>
+                <span>Save PNG frames on screen cues (+8s)</span>
+              </div>
+            </div>
+            <label class="switch"><input type="checkbox" id="captureFramesToggle" checked /><span class="slider"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-left">
+              <span class="toggle-icon" aria-hidden="true">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
+              </span>
+              <div class="toggle-text">
+                <strong>Smart Resume</strong>
+                <span>Skip videos that already have a transcript</span>
+              </div>
+            </div>
+            <label class="switch"><input type="checkbox" id="resumeToggle" checked /><span class="slider"></span></label>
+          </div>
+
+          <details class="advanced">
+            <summary>
+              <span class="adv-title">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
+                Advanced Options
+              </span>
+              <svg class="ic ic-sm adv-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <div class="adv-inner">
+              <div class="field">
+                <label class="field-label" for="outDirInput">Custom Output Folder <span class="field-hint">Optional</span></label>
+                <div class="path-bar">
+                  <input type="text" id="outDirInput" class="input" placeholder="Default: inside each folder" />
+                  <button type="button" class="btn sm" id="pickOutBtn">Browse</button>
+                </div>
+              </div>
+              <div class="grid-2" style="gap:10px">
+                <div class="field">
+                  <label class="field-label" for="afterSecInput">Scroll Delay (sec)</label>
+                  <input type="number" id="afterSecInput" class="input" value="8" min="0" max="30" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="maxFramesInput">Max Screenshots <span class="field-hint">0 = all</span></label>
+                  <input type="number" id="maxFramesInput" class="input" value="50" min="0" max="500" />
+                </div>
+              </div>
+              <div class="adv-check">
+                <div><strong>Skip Duplicate Screens</strong><span>Auto-drops repeated frames on the same slide/tab</span></div>
+                <label class="switch"><input type="checkbox" id="dedupeToggle" checked /><span class="slider"></span></label>
+              </div>
+              <div class="adv-check">
+                <div><strong>Catch Silent Slide Switches</strong><span>Spots visual screen flips even without spoken cues</span></div>
+                <label class="switch"><input type="checkbox" id="silentSlidesToggle" checked /><span class="slider"></span></label>
+              </div>
+              <div class="field">
+                <label class="field-label" for="vocabInput">Spelling Hints <span class="field-hint">Optional · brand names</span></label>
+                <textarea id="vocabInput" class="textarea" placeholder="Leave blank for general videos, or add niche brand names Whisper might misspell (e.g. Smartlead, n8n, Kubernetes)..."></textarea>
+              </div>
+            </div>
+          </details>
+
+          <div class="cta-footer">
+            <button type="button" class="btn primary full" id="startBtn" disabled>
+              <svg class="ic" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              <span id="startBtnLabel">Start Transcription</span>
+            </button>
+            <button type="button" class="btn danger full" id="stopBtn" style="display:none">
+              <svg class="ic" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></svg>
+              Stop After Current File
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- STEP 03: LIVE PROGRESS -->
+    <section class="card" id="progressCard" style="display:none">
+      <div class="card-head">
+        <div class="card-title-wrap">
+          <span class="step-badge">03</span>
+          <h2 class="card-title">Live Progress</h2>
+        </div>
+        <span class="card-meta" id="elapsedText">0s elapsed</span>
+      </div>
+      <div class="card-body">
+        <div class="progress-box">
+          <div class="progress-top">
+            <span class="progress-status" id="progressStatus">Ready</span>
+            <span class="progress-stats" id="progressStats">0 / 0 files (0%)</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="progressBar"></div></div>
+          <div class="file-feed" id="fileFeed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 04: RESULTS VIEWER -->
+    <section class="card" id="resultsCard" style="display:none">
+      <div class="card-head">
+        <div class="card-title-wrap">
+          <span class="step-badge">DONE</span>
+          <h2 class="card-title">Results</h2>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn sm" id="openOutBtn">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+            Open Folder
+          </button>
+          <button type="button" class="btn sm subtle" id="openFramesBtn" style="display:none">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            Open Screenshots
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="tabTranscript">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8M16 13H8M16 17H8"/></svg>
+            Transcript
+          </button>
+          <button type="button" class="tab-btn" data-tab="tabCues">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/></svg>
+            Screen Cues (<span id="cuesCount">0</span>)
+          </button>
+          <button type="button" class="tab-btn" data-tab="tabFrames">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            Screenshots (<span id="framesCount">0</span>)
+          </button>
+          <span class="pill good" id="dupesBadge" style="display:none;align-self:center"></span>
+        </div>
+
+        <div class="tab-panel active" id="tabTranscript">
+          <div class="preview-toolbar">
+            <div class="select-wrap" style="max-width:340px">
+              <select id="combinedSelect" class="select"></select>
+              <span class="select-chevron" aria-hidden="true">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </div>
+            <div class="preview-controls">
+              <div class="mini-seg" id="viewModeSeg">
+                <button type="button" class="mini-seg-btn active" data-mode="timestamped">Timestamped</button>
+                <button type="button" class="mini-seg-btn" data-mode="paragraphs">Clean Paragraphs</button>
+              </div>
+              <button type="button" class="btn sm" id="copyTranscriptBtn">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                Copy
+              </button>
+              <button type="button" class="btn sm primary" id="copyAiBtn">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+                Copy for AI
+              </button>
+            </div>
+          </div>
+          <div class="path-bar">
+            <input type="text" id="transcriptSearchInput" class="input" placeholder="Search transcript keywords (hover any line to grab its video frame)..." />
+            <span class="pill" id="searchCountPill" style="align-self:center;display:none">0 matches</span>
+          </div>
+          <div class="t-viewer" id="transcriptPreview">Select a combined transcript above.</div>
+        </div>
+
+        <div class="tab-panel" id="tabCues">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Module</th><th>Video &amp; Time</th><th>Spoken Cue</th></tr></thead>
+              <tbody id="cuesTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tabFrames">
+          <div class="preview-toolbar" id="manualGrabBar" style="display:none">
+            <div class="select-wrap" style="max-width:300px">
+              <select id="grabVideoSelect" class="select"></select>
+              <span class="select-chevron" aria-hidden="true">
+                <svg class="ic" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+              </span>
+            </div>
+            <div class="path-bar" style="flex:1;min-width:220px">
+              <input type="text" id="grabTsInput" class="input" placeholder="Grab any timestamp (e.g. 04:15, 18:30)..." />
+              <button type="button" class="btn sm primary" id="grabFrameBtn">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                Grab
+              </button>
+            </div>
+          </div>
+          <div class="frames-grid" id="framesGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+  <div class="modal" id="imgModal"><img id="modalImg" alt="Captured video frame" /></div>
+
+  <script>
+    (function () {
+      const THEME_KEY = "vt_studio_theme";
+      const root = document.documentElement;
+      const sunIcon = document.getElementById("sunIcon");
+      const moonIcon = document.getElementById("moonIcon");
+      function applyTheme(t) {
+        if (t === "dark") { root.setAttribute("data-theme", "dark"); sunIcon.style.display = "block"; moonIcon.style.display = "none"; }
+        else { root.removeAttribute("data-theme"); sunIcon.style.display = "none"; moonIcon.style.display = "block"; }
+      }
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      if (savedTheme === "dark" || savedTheme === "light") applyTheme(savedTheme);
+      document.getElementById("themeToggle").addEventListener("click", () => {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        applyTheme(next); localStorage.setItem(THEME_KEY, next);
+      });
+
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+      function toast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      // Custom Model Popover Dropdown
+      const modelInput = document.getElementById("modelSelect");
+      const modelDropdown = document.getElementById("modelDropdown");
+      const modelTrigger = document.getElementById("modelTrigger");
+      const modelLabel = document.getElementById("modelLabel");
+      const modelTag = document.getElementById("modelTag");
+      modelTrigger.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = modelDropdown.classList.toggle("open");
+        modelTrigger.setAttribute("aria-expanded", String(open));
+      });
+      document.querySelectorAll("#modelMenu .cselect-opt").forEach((opt) => {
+        opt.addEventListener("click", () => {
+          document.querySelectorAll("#modelMenu .cselect-opt").forEach((o) => o.classList.remove("active"));
+          opt.classList.add("active");
+          modelInput.value = opt.dataset.val;
+          modelLabel.textContent = opt.dataset.label;
+          modelTag.textContent = opt.dataset.tag;
+          modelDropdown.classList.remove("open");
+          modelTrigger.setAttribute("aria-expanded", "false");
+        });
+      });
+      document.addEventListener("click", (e) => {
+        if (!modelDropdown.contains(e.target)) {
+          modelDropdown.classList.remove("open");
+          modelTrigger.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      // Segmented Engine Selector
+      const deviceInput = document.getElementById("deviceSelect");
+      const deviceHint = document.getElementById("deviceHint");
+      const DEVICE_HINTS = {
+        auto: "Uses RTX GPU automatically",
+        cuda: "Forces NVIDIA GPU (float16)",
+        cpu: "Runs on processor (int8)",
+      };
+      document.querySelectorAll("#deviceSeg .seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("#deviceSeg .seg-btn").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          deviceInput.value = btn.dataset.val;
+          deviceHint.textContent = DEVICE_HINTS[btn.dataset.val] || "";
+        });
+      });
+
+      let targets = [];
+      let pollHandle = null;
+      let latestOutDirs = [];
+      let latestFramesDirs = [];
+      let latestCombinedFiles = [];
+      let latestVideos = [];
+      let latestFrames = [];
+      let rawTranscriptText = "";
+      let transcriptViewMode = "timestamped";
+
+      const queueContainer = document.getElementById("queueContainer");
+      const queueSummary = document.getElementById("queueSummary");
+      const startBtn = document.getElementById("startBtn");
+      const startBtnLabel = document.getElementById("startBtnLabel");
+      const stopBtn = document.getElementById("stopBtn");
+      const clearQueueBtn = document.getElementById("clearQueueBtn");
+
+      async function api(url, opts = {}) {
+        const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...opts });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        return data;
+      }
+
+      async function checkHealth() {
+        try {
+          const h = await api("/api/health");
+          const pill = document.getElementById("hwPill");
+          const txt = document.getElementById("hwText");
+          if (h.cuda) {
+            pill.classList.add("gpu");
+            txt.textContent = `${h.gpu_name || "RTX GPU"} Ready`;
+          } else {
+            txt.textContent = "CPU Mode Ready";
+          }
+          const cachedSet = new Set(h.cached_models || []);
+          document.querySelectorAll("[data-model-badge]").forEach((el) => {
+            if (cachedSet.has(el.dataset.modelBadge)) {
+              el.textContent = "Ready";
+              el.classList.add("good");
+            }
+          });
+        } catch {
+          document.getElementById("hwText").textContent = "Server offline";
+        }
+      }
+
+      const ICON_FOLDER = `<svg class="ic" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>`;
+      const ICON_FILE = `<svg class="ic" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="m10 11 5 3-5 3v-6Z"/></svg>`;
+      const ICON_X = `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>`;
+
+      function renderQueue() {
+        const total = targets.reduce((a, t) => a + t.total_files, 0);
+        const cached = targets.reduce((a, t) => a + t.cached_files, 0);
+        queueSummary.textContent = total ? `${total} file${total === 1 ? "" : "s"}${cached ? ` · ${cached} cached` : ""}` : "0 files";
+        startBtn.disabled = total === 0;
+        startBtnLabel.textContent = total ? `Transcribe ${total} File${total === 1 ? "" : "s"}` : "Start Transcription";
+        clearQueueBtn.style.display = targets.length ? "inline-flex" : "none";
+
+        if (!targets.length) {
+          queueContainer.innerHTML = `
+            <div class="queue-empty">
+              <span class="empty-badge" aria-hidden="true">
+                <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/><path d="m10 10.5 5 2.5-5 2.5v-5Z"/></svg>
+              </span>
+              <strong>No files added yet</strong>
+              <p>Add a single video, multiple folders, or a master course folder with subfolders inside.</p>
+            </div>`;
+          return;
+        }
+        queueContainer.innerHTML = `<div class="queue-list">${targets.map((t, i) => `
+          <div class="queue-item">
+            <div class="queue-left">
+              <span class="queue-ic">${t.kind === "file" ? ICON_FILE : ICON_FOLDER}</span>
+              <div class="queue-info">
+                <div class="queue-name">
+                  <span>${escapeHtml(t.name)}</span>
+                  <span class="pill accent">${t.total_files} file${t.total_files === 1 ? "" : "s"}</span>
+                  ${t.modules.length > 1 ? `<span class="pill">${t.modules.length} folders</span>` : ""}
+                  ${t.cached_files > 0 ? `<span class="pill good">${t.cached_files} cached</span>` : ""}
+                </div>
+                <div class="queue-path" title="${escapeHtml(t.path)}">${escapeHtml(t.path)}</div>
+              </div>
+            </div>
+            <button type="button" class="icon-btn" data-remove="${i}" aria-label="Remove">${ICON_X}</button>
+          </div>`).join("")}</div>`;
+
+        queueContainer.querySelectorAll("[data-remove]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            targets.splice(Number(btn.dataset.remove), 1);
+            renderQueue();
+          });
+        });
+      }
+
+      async function addPaths(pathList) {
+        for (const raw of pathList) {
+          const p = (raw || "").trim().replace(/^"|"$/g, "");
+          if (!p) continue;
+          if (targets.some((t) => t.path.toLowerCase() === p.toLowerCase())) {
+            toast("Already added");
+            continue;
+          }
+          try {
+            const info = await api("/api/scan", { method: "POST", body: JSON.stringify({ path: p }) });
+            if (targets.some((t) => t.path.toLowerCase() === info.path.toLowerCase())) {
+              toast("Already added");
+              continue;
+            }
+            if (info.total_files === 0) {
+              toast("No video or audio files found there");
+              continue;
+            }
+            targets.push(info);
+            renderQueue();
+            toast(`Added ${info.total_files} file(s)`);
+          } catch (e) { toast(e.message); }
+        }
+      }
+
+      document.getElementById("pickFolderBtn").addEventListener("click", async () => {
+        try { const r = await api("/api/pick-folder", { method: "POST" }); if (r.path) await addPaths([r.path]); } catch (e) { toast(e.message); }
+      });
+      document.getElementById("pickFilesBtn").addEventListener("click", async () => {
+        try { const r = await api("/api/pick-files", { method: "POST" }); if (r.paths && r.paths.length) await addPaths(r.paths); } catch (e) { toast(e.message); }
+      });
+      document.getElementById("pickOutBtn").addEventListener("click", async () => {
+        try { const r = await api("/api/pick-folder", { method: "POST" }); if (r.path) document.getElementById("outDirInput").value = r.path; } catch (e) { toast(e.message); }
+      });
+
+      const manualInput = document.getElementById("manualPathInput");
+      document.getElementById("addPathBtn").addEventListener("click", async () => { await addPaths([manualInput.value]); manualInput.value = ""; });
+      manualInput.addEventListener("keydown", async (e) => { if (e.key === "Enter") { e.preventDefault(); await addPaths([manualInput.value]); manualInput.value = ""; } });
+      clearQueueBtn.addEventListener("click", () => { targets = []; renderQueue(); });
+
+      startBtn.addEventListener("click", async () => {
+        if (!targets.length) return;
+        const payload = {
+          targets: targets.map((t) => t.path),
+          model: document.getElementById("modelSelect").value,
+          device: deviceInput.value,
+          capture_frames: document.getElementById("captureFramesToggle").checked,
+          dedupe_frames: document.getElementById("dedupeToggle").checked,
+          silent_slides: document.getElementById("silentSlidesToggle").checked,
+          overwrite: !document.getElementById("resumeToggle").checked,
+          out_dir: document.getElementById("outDirInput").value.trim() || null,
+          after_sec: document.getElementById("afterSecInput").value === "" ? 8 : Number(document.getElementById("afterSecInput").value),
+          max_frames: document.getElementById("maxFramesInput").value === "" ? 50 : Number(document.getElementById("maxFramesInput").value),
+          vocab: document.getElementById("vocabInput").value.trim(),
+        };
+        try {
+          await api("/api/start", { method: "POST", body: JSON.stringify(payload) });
+          document.getElementById("progressCard").style.display = "flex";
+          startBtn.style.display = "none";
+          stopBtn.style.display = "inline-flex";
+          beginPolling();
+        } catch (e) { toast(e.message); }
+      });
+
+      stopBtn.addEventListener("click", async () => {
+        try { await api("/api/stop", { method: "POST" }); toast("Stopping right after current file..."); } catch (e) { toast(e.message); }
+      });
+
+      function beginPolling() {
+        clearInterval(pollHandle);
+        pollStatus();
+        pollHandle = setInterval(pollStatus, 600);
+      }
+
+      async function pollStatus() {
+        try {
+          const st = await api("/api/status");
+          const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
+          document.getElementById("progressStatus").textContent = st.message || st.state;
+          document.getElementById("progressStats").textContent = `${st.done} / ${st.total} files (${pct}%)`;
+          document.getElementById("progressBar").style.width = `${pct}%`;
+          document.getElementById("elapsedText").textContent = `${st.elapsed_sec.toFixed(1)}s elapsed`;
+
+          const feed = document.getElementById("fileFeed");
+          feed.innerHTML = (st.items || []).slice().reverse().map((it) => {
+            const cls = it.status === "done" || it.status === "cached" ? "good" : (it.status === "error" ? "err" : "accent");
+            return `<div class="file-row"><span class="fname">${escapeHtml(it.label)}</span><span class="pill ${cls}">${escapeHtml(it.detail)}</span></div>`;
+          }).join("");
+
+          if (!st.running) {
+            clearInterval(pollHandle);
+            startBtn.style.display = "inline-flex";
+            startBtn.disabled = targets.length === 0;
+            stopBtn.style.display = "none";
+            if (st.results && (st.results.combined_files.length || st.results.cues.length || st.results.frames.length)) {
+              renderResults(st.results);
+            }
+            if (st.state === "done") toast("All done!");
+            if (st.state === "error") toast(st.error || "Run failed");
+          }
+        } catch { /* retry */ }
+      }
+
+      function renderResults(res) {
+        document.getElementById("resultsCard").style.display = "flex";
+        latestOutDirs = res.out_dirs || [];
+        latestFramesDirs = res.frames_dirs || [];
+        latestCombinedFiles = res.combined_files || [];
+        latestVideos = res.videos || [];
+        latestFrames = res.frames || [];
+
+        const dupesBadge = document.getElementById("dupesBadge");
+        if (res.skipped_dupes > 0) {
+          dupesBadge.textContent = `${res.skipped_dupes} duplicate${res.skipped_dupes === 1 ? "" : "s"} skipped`;
+          dupesBadge.style.display = "inline-flex";
+        } else {
+          dupesBadge.style.display = "none";
+        }
+
+        document.getElementById("openFramesBtn").style.display = latestFramesDirs.length ? "inline-flex" : "none";
+        document.getElementById("cuesCount").textContent = String((res.cues || []).length);
+        document.getElementById("framesCount").textContent = String((res.frames || []).length);
+
+        const sel = document.getElementById("combinedSelect");
+        sel.innerHTML = latestCombinedFiles.map((f, idx) => `<option value="${idx}">${escapeHtml(f.name)}</option>`).join("");
+        if (latestCombinedFiles.length) loadCombined(0);
+
+        const tbody = document.getElementById("cuesTbody");
+        if (!res.cues || !res.cues.length) {
+          tbody.innerHTML = `<tr><td colspan="3" style="color:var(--text-muted)">No screen cues detected.</td></tr>`;
+        } else {
+          tbody.innerHTML = res.cues.map((c) => `<tr><td>${escapeHtml(c.module)}</td><td><code>${escapeHtml(c.video)} [${escapeHtml(c.ts)}]</code></td><td>${escapeHtml(c.cue)}</td></tr>`).join("");
+        }
+
+        const grid = document.getElementById("framesGrid");
+        const vids = res.videos || [];
+        const grabBar = document.getElementById("manualGrabBar");
+        const grabSel = document.getElementById("grabVideoSelect");
+        if (vids.length) {
+          grabBar.style.display = "flex";
+          const prevVal = grabSel.value;
+          grabSel.innerHTML = vids.map((v) => `<option value="${escapeHtml(v.path)}">${escapeHtml(v.name)}</option>`).join("");
+          if (prevVal && vids.some((v) => v.path === prevVal)) grabSel.value = prevVal;
+        } else {
+          grabBar.style.display = "none";
+        }
+        if (!res.frames || !res.frames.length) {
+          grid.innerHTML = `<div style="color:var(--text-muted);font-size:13.5px">No screenshots captured.</div>`;
+        } else {
+          grid.innerHTML = res.frames.map((fr) => `
+            <div class="frame-card" data-src="/api/file?path=${encodeURIComponent(fr.path)}">
+              <img src="/api/file?path=${encodeURIComponent(fr.path)}" loading="lazy" alt="${escapeHtml(fr.name)}" />
+              <div class="frame-cap"><strong>${escapeHtml(fr.video)} [${escapeHtml(fr.ts)}]</strong>${escapeHtml(fr.cue)}</div>
+            </div>`).join("");
+          grid.querySelectorAll(".frame-card").forEach((el) => {
+            el.addEventListener("click", () => {
+              document.getElementById("modalImg").src = el.dataset.src;
+              document.getElementById("imgModal").classList.add("open");
+            });
+          });
+        }
+      }
+
+      async function loadCombined(idx) {
+        const file = latestCombinedFiles[idx];
+        if (!file) return;
+        try {
+          const r = await api(`/api/read-text?path=${encodeURIComponent(file.path)}`);
+          rawTranscriptText = r.text || "";
+          renderTranscriptView();
+        } catch (e) {
+          rawTranscriptText = "";
+          document.getElementById("transcriptPreview").textContent = e.message;
+        }
+      }
+
+      function toCleanParagraphs(raw) {
+        const out = [];
+        let buf = [];
+        const flush = () => {
+          if (!buf.length) return;
+          out.push({ type: "para", text: buf.join(" ").replace(/\s+/g, " ").trim() });
+          buf = [];
+        };
+        for (const line of raw.split(/\r?\n/)) {
+          const trimmed = line.trim();
+          if (!trimmed) continue;
+          if (/^(#+ |=== FILE )/.test(trimmed)) {
+            flush();
+            out.push({ type: "head", text: trimmed.replace(/^#+\s*|^===\s*|\s*===$/g, "") });
+            continue;
+          }
+          const clean = trimmed.replace(/^-?\s*`?\[(\d{2}:\d{2}(?::\d{2})?)\]`?\s*/, "");
+          if (clean.startsWith("![") || clean.startsWith(">")) continue;
+          buf.push(clean);
+          if (buf.length >= 4 && /[.!?]$/.test(clean)) flush();
+        }
+        flush();
+        return out;
+      }
+
+      function highlightText(text, query) {
+        const safe = escapeHtml(text);
+        if (!query) return safe;
+        const escQ = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return safe.replace(new RegExp(`(${escQ})`, "gi"), "<mark>$1</mark>");
+      }
+
+      function renderTranscriptView() {
+        const box = document.getElementById("transcriptPreview");
+        const query = document.getElementById("transcriptSearchInput").value.trim();
+        const pill = document.getElementById("searchCountPill");
+        if (!rawTranscriptText) {
+          box.textContent = "Select a combined transcript above.";
+          pill.style.display = "none";
+          return;
+        }
+        const vidMap = new Map(latestVideos.map((v) => [v.name.toLowerCase(), v.path]));
+        const ICON_CAM = `<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>`;
+
+        if (transcriptViewMode === "paragraphs") {
+          const blocks = toCleanParagraphs(rawTranscriptText);
+          let matches = 0;
+          const html = blocks.map((b) => {
+            if (b.type === "head") return `<div class="t-heading">${escapeHtml(b.text)}</div>`;
+            if (query && !b.text.toLowerCase().includes(query.toLowerCase())) return "";
+            if (query) matches++;
+            return `<div class="t-para">${highlightText(b.text, query)}</div>`;
+          }).join("");
+          box.innerHTML = html || `<div class="t-para" style="color:var(--text-muted)">No matching paragraphs.</div>`;
+          pill.style.display = query ? "inline-flex" : "none";
+          pill.textContent = `${matches} match${matches === 1 ? "" : "es"}`;
+          return;
+        }
+
+        let currentVideoPath = latestVideos.length ? latestVideos[0].path : "";
+        let matches = 0;
+        const rows = [];
+        for (const rawLine of rawTranscriptText.split(/\r?\n/)) {
+          const line = rawLine.trim();
+          if (!line) continue;
+          const fileM = line.match(/^=== FILE \d+:\s*(.+?)\s*===$/) || line.match(/^###\s+(.+)$/);
+          if (fileM) {
+            const fname = fileM[1].trim();
+            if (vidMap.has(fname.toLowerCase())) currentVideoPath = vidMap.get(fname.toLowerCase());
+            rows.push(`<div class="t-heading">${escapeHtml(fname)}</div>`);
+            continue;
+          }
+          if (/^#{1,2}\s+/.test(line)) {
+            rows.push(`<div class="t-heading">${escapeHtml(line.replace(/^#+\s*/, ""))}</div>`);
+            continue;
+          }
+          const tsM = line.match(/^-?\s*`?\[(\d{2}:\d{2}(?::\d{2})?)\]`?\s*(.*)$/);
+          const body = tsM ? tsM[2] : line;
+          if (query && !body.toLowerCase().includes(query.toLowerCase())) continue;
+          if (query) matches++;
+          if (tsM) {
+            const ts = tsM[1];
+            const btn = currentVideoPath
+              ? `<button type="button" class="t-grab" data-grab-vid="${escapeHtml(currentVideoPath)}" data-grab-ts="${escapeHtml(ts)}" title="Grab video screenshot at ${escapeHtml(ts)}">${ICON_CAM} Grab</button>`
+              : "";
+            rows.push(`<div class="t-line"><span class="t-ts">[${escapeHtml(ts)}]</span><span class="t-txt">${highlightText(body, query)}</span>${btn}</div>`);
+          } else {
+            rows.push(`<div class="t-line"><span class="t-txt">${highlightText(body, query)}</span></div>`);
+          }
+        }
+        box.innerHTML = rows.join("") || `<div class="t-para" style="color:var(--text-muted)">No matching lines.</div>`;
+        pill.style.display = query ? "inline-flex" : "none";
+        pill.textContent = `${matches} match${matches === 1 ? "" : "es"}`;
+
+        box.querySelectorAll("[data-grab-ts]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const video = btn.dataset.grabVid;
+            const timestamps = btn.dataset.grabTs;
+            try {
+              const after_sec = document.getElementById("afterSecInput").value === "" ? 8 : Number(document.getElementById("afterSecInput").value);
+              const r = await api("/api/grab-frame", { method: "POST", body: JSON.stringify({ video, timestamps, after_sec }) });
+              renderResults(r.results);
+              toast(`Captured frame at ${timestamps}!`);
+            } catch (e) { toast(e.message); }
+          });
+        });
+      }
+
+      document.querySelectorAll("#viewModeSeg .mini-seg-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("#viewModeSeg .mini-seg-btn").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          transcriptViewMode = b.dataset.mode;
+          renderTranscriptView();
+        });
+      });
+      document.getElementById("transcriptSearchInput").addEventListener("input", renderTranscriptView);
+
+      async function copyTextSafe(text, label) {
+        try { await navigator.clipboard.writeText(text); }
+        catch {
+          const ta = document.createElement("textarea"); ta.value = text;
+          document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta);
+        }
+        toast(label);
+      }
+
+      document.getElementById("combinedSelect").addEventListener("change", (e) => loadCombined(Number(e.target.value)));
+      document.getElementById("copyTranscriptBtn").addEventListener("click", () => {
+        const text = transcriptViewMode === "paragraphs"
+          ? toCleanParagraphs(rawTranscriptText).map((b) => (b.type === "head" ? `\n## ${b.text}\n` : b.text)).join("\n\n").trim()
+          : rawTranscriptText;
+        copyTextSafe(text, "Copied to clipboard!");
+      });
+      document.getElementById("copyAiBtn").addEventListener("click", () => {
+        const cleanBody = toCleanParagraphs(rawTranscriptText).map((b) => (b.type === "head" ? `\n## ${b.text}` : b.text)).join("\n\n").trim();
+        const framesNote = latestFrames.length
+          ? "\n\n## Captured Visual Screenshots\n" + latestFrames.map((f) => `- [${f.video} @ ${f.ts}] ${f.name} — ${f.cue}`).join("\n")
+          : "";
+        const bundle = `# AI-Ready Transcript Bundle\n\n${cleanBody}${framesNote}\n`;
+        copyTextSafe(bundle, "Copied AI-ready bundle!");
+      });
+
+      document.getElementById("openOutBtn").addEventListener("click", async () => {
+        if (latestOutDirs.length) await api("/api/open-folder", { method: "POST", body: JSON.stringify({ path: latestOutDirs[0] }) });
+      });
+      document.getElementById("openFramesBtn").addEventListener("click", async () => {
+        if (latestFramesDirs.length) await api("/api/open-folder", { method: "POST", body: JSON.stringify({ path: latestFramesDirs[0] }) });
+      });
+
+      async function doManualGrab() {
+        const video = document.getElementById("grabVideoSelect").value;
+        const timestamps = document.getElementById("grabTsInput").value.trim();
+        if (!video || !timestamps) { toast("Enter a timestamp like 04:15"); return; }
+        try {
+          const after_sec = document.getElementById("afterSecInput").value === "" ? 8 : Number(document.getElementById("afterSecInput").value);
+          const r = await api("/api/grab-frame", { method: "POST", body: JSON.stringify({ video, timestamps, after_sec }) });
+          document.getElementById("grabTsInput").value = "";
+          renderResults(r.results);
+          toast(`Captured ${r.added.length} screenshot(s)!`);
+        } catch (e) { toast(e.message); }
+      }
+      document.getElementById("grabFrameBtn").addEventListener("click", doManualGrab);
+      document.getElementById("grabTsInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); doManualGrab(); } });
+
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active"));
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+          b.classList.add("active");
+          document.getElementById(b.dataset.tab).classList.add("active");
+        });
+      });
+
+      document.getElementById("imgModal").addEventListener("click", () => document.getElementById("imgModal").classList.remove("open"));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.getElementById("imgModal").classList.remove("open");
+          modelDropdown.classList.remove("open");
+          modelTrigger.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      function escapeHtml(s) {
+        return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      }
+
+      async function restoreSessionIfActive() {
+        try {
+          const st = await api("/api/status");
+          if (st.running) {
+            document.getElementById("progressCard").style.display = "flex";
+            startBtn.style.display = "none";
+            stopBtn.style.display = "inline-flex";
+            beginPolling();
+          } else if (st.results && (st.results.combined_files.length || st.results.cues.length || st.results.frames.length)) {
+            renderResults(st.results);
+          }
+        } catch { /* ignore */ }
+      }
+
+      checkHealth();
+      restoreSessionIfActive();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+faster-whisper>=1.1.0
+numpy>=1.26.0
+
+# Optional: NVIDIA GPU acceleration (auto-installed by install.bat if nvidia-smi is detected)
+# nvidia-cublas-cu12
+# nvidia-cudnn-cu12
+# nvidia-cuda-nvrtc-cu12
